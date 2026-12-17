@@ -10,10 +10,11 @@ let state = {
   script: null,
   // Media Display state (media.html)
   media: {
-    action: "clear", // "show" | "clear" | "pause" | "play" | "mute"
-    name: "",        // exact filename or slot label to display
+    action: "clear", // "show" | "clear" | "pause" | "play"
+    name: "",
     ts: 0
-  }
+  },
+  mediaFiles: [] // list of filenames selected on media.html
 };
 
 const server = http.createServer((req, res) => {
@@ -61,6 +62,11 @@ wss.on("connection", (ws) => {
           name: msg.name || "",
           ts: Date.now()
         };
+        broadcast({ type: "sync", state });
+      }
+
+      if (msg.type === "set_media_files") {
+        state.mediaFiles = Array.isArray(msg.files) ? msg.files : [];
         broadcast({ type: "sync", state });
       }
     } catch (e) {
