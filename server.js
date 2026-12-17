@@ -3,16 +3,22 @@ const WebSocket = require("ws");
 
 const PORT = process.env.PORT || 3000;
 
-// In-memory state for your single stage (resets to default if server restarts)
 let state = {
+  // Subtitle Display state (display.html)
   index: -1,
   text: "",
-  script: null // null means clients use their built-in DEFAULT_DIALOGUE
+  script: null,
+  // Media Display state (media.html)
+  media: {
+    action: "clear", // "show" | "clear" | "pause" | "play" | "mute"
+    name: "",        // exact filename or slot label to display
+    ts: 0
+  }
 };
 
 const server = http.createServer((req, res) => {
   res.writeHead(200, { "Content-Type": "text/plain" });
-  res.end("StageSub WebSocket Backend is running.");
+  res.end("StageSub + Media WebSocket Backend is running.");
 });
 
 const wss = new WebSocket.Server({ server });
@@ -27,7 +33,6 @@ function broadcast(data, exceptClient = null) {
 }
 
 wss.on("connection", (ws) => {
-  // Immediately send current subtitle & script state to newly connected screen/remote
   ws.send(JSON.stringify({ type: "sync", state }));
 
   ws.on("message", (raw) => {
@@ -47,6 +52,15 @@ wss.on("connection", (ws) => {
 
       if (msg.type === "set_script") {
         state.script = msg.script;
+        broadcast({ type: "sync", state });
+      }
+
+      if (msg.type === "set_media") {
+        state.media = {
+          action: msg.action || "show",
+          name: msg.name || "",
+          ts: Date.now()
+        };
         broadcast({ type: "sync", state });
       }
     } catch (e) {
